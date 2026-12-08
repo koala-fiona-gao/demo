@@ -420,94 +420,72 @@ footer a:hover{color:var(--navy);text-decoration:none}
   </div>
 </footer>
 
-<!-- Demo-only: shown while Talkdesk is NOT configured. Reserves SLOT C (bottom-right launcher area). Removed automatically once touchpointId is set. -->
-<button class="chat-ph" id="chatPlaceholder" type="button" aria-label="Chat launcher placeholder (Talkdesk not configured)" data-chat-slot="C"><svg class="ico"><use href="#i-chat"/></svg></button>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<!-- ============================================================
-     TALKDESK DIGITAL CHAT (SLOT C = global launcher)
-     Rich UI (Buttons / Carousel / Quick Reply / Form) is configured on the Talkdesk side
-     (AI Agent Flow + Rich UI Integration). The website only needs the standard webchat SDK below.
-     TO ACTIVATE: replace touchpointId (and accountId / region if needed) with your real values.
-     Context params sent on open: trustbridge_entry_path, trustbridge_loan_type, trustbridge_page, visitor_timezone
-     (Read them in the AI Agent Flow if you want to route by entry point.)
-     ============================================================ -->
-<script>
-var TB_CHAT = {
-  touchpointId: "59933e8000004df79bdcdb0d0dbaefad",           // <-- replace
-  accountId: "",
-  region: "td-us-1",                              // td-us-1 / td-eu-1 etc., per your account
-  sdkSrc: "https://talkdeskchatsdk.talkdeskapp.com/v2/talkdeskchatsdk.js",
-  options: { enableValidation: false, enableEmoji: true, enableUserInput: true, enableAttachments: true, languageCode: "en-US" }
-};
-</script>
+<!-- Page scripts: mobile menu + open the official Talkdesk launcher from Slot A/B buttons -->
 <script>
 (function () {
-  /* ---------- Mobile menu ---------- */
   var pnav = document.getElementById('pnav'), menuBtn = document.getElementById('menuBtn');
   menuBtn.addEventListener('click', function () {
     var o = pnav.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(o));
   });
   pnav.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { pnav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }); });
 
-  /* ---------- Talkdesk chat ---------- */
-  var configured = TB_CHAT.touchpointId && TB_CHAT.touchpointId.indexOf('YOUR_') !== 0;
-  var entry = { entryPath: 'website', loanType: '' };
-  var resolveReady, ready = new Promise(function (r) { resolveReady = r; });
-  var ph = document.getElementById('chatPlaceholder'), toast = document.getElementById('toast'), toastT;
-
-  function tz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
-  function setCtx(w) {
-    try {
-      w.setContextParam({
-        visitor_timezone: tz(),
-        trustbridge_entry_path: entry.entryPath,
-        trustbridge_loan_type: entry.loanType || '',
-        trustbridge_page: location.pathname || '/'
-      });
-    } catch (e) { /* optional context must never block opening the chat */ }
-  }
-  function showToast(html) {
-    toast.innerHTML = html; toast.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(function () { toast.classList.remove('show'); }, 5200);
-  }
-
-  if (configured) {
-    ph.remove();
-    var holder = document.createElement('div'); holder.id = 'tdWebchat'; document.body.appendChild(holder);
-    var s = document.createElement('script');
-    s.type = 'text/javascript'; s.charset = 'UTF-8'; s.id = 'tdwebchatscript'; s.src = TB_CHAT.sdkSrc; s.async = true;
-    s.onload = function () {
-      var w = window.TalkdeskChatSDK('tdWebchat', { touchpointId: TB_CHAT.touchpointId, accountId: TB_CHAT.accountId, region: TB_CHAT.region });
-      window.webchat = w;
-      w.init(TB_CHAT.options);
-      setCtx(w);
-      w.onOpenWebchat = function () { setCtx(w); };
-      w.onConversationStart = function () { setCtx(w); };
-      resolveReady(w);
-    };
-    s.onerror = function () { showToast('Could not load the Talkdesk chat SDK. Check network access and <code>TB_CHAT.sdkSrc</code>.'); };
-    document.head.appendChild(s);
-  }
-
-  function openChat(entryPath, loanType) {
-    entry = { entryPath: entryPath || 'website', loanType: loanType || '' };
-    if (!configured) {
-      showToast('Chat slot reserved. Entry: <code>' + entry.entryPath + '</code>' + (entry.loanType ? ' · <code>' + entry.loanType + '</code>' : '') + '.<br>Set <code>TB_CHAT.touchpointId</code> to activate Talkdesk.');
-      return;
-    }
-    function fallback() { var l = document.querySelector('.tdw-widget-trigger'); if (l) l.click(); }
-    Promise.race([ready, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 8000); })])
-      .then(function (w) { setCtx(w); try { w.open(); } catch (e) { fallback(); } })
-      .catch(fallback);
-  }
-
+  /* Slot A/B buttons: click the official widget launcher (no custom loader) */
   document.addEventListener('click', function (e) {
     var t = e.target.closest('.open-chat'); if (!t) return;
-    openChat(t.dataset.entryPath, t.dataset.loanType);
+    var l = document.querySelector('.tdw-widget-trigger');
+    if (l) l.click();
   });
-  ph.addEventListener('click', function () { openChat('general', ''); });
 })();
 </script>
+
+<!-- Start of Talkdesk Code -->
+    <script>
+      var webchat;
+      (function(window, document, node, props, configs) {
+        if (window.TalkdeskChatSDK) {
+          console.error("TalkdeskChatSDK already included");
+          return;
+        }
+        var divContainer = document.createElement("div");
+        divContainer.id = node;
+        document.body.appendChild(divContainer);
+        var src = "https://talkdeskchatsdk.talkdeskapp.com/v2/talkdeskchatsdk.js";
+        var script = document.createElement("script");
+        var firstScriptTag = document.getElementsByTagName("script")[0];
+        script.type = "text/javascript";
+        script.charset = "UTF-8";
+        script.id = "tdwebchatscript";
+        script.src = src;
+        script.async = true;
+        firstScriptTag.parentNode.insertBefore(script, firstScriptTag);
+        script.onload = function() {
+          webchat = TalkdeskChatSDK(node, props);
+          webchat.init(configs);
+          /*
+           * Send custom data from your website to TalkDesk!
+           * If you would like to do it, you need to remove the following commented code and
+           * modify the webchat.setContextParam parameters to pass in the data you need.
+           */
+           /*function setContext() {
+             webchat.setContextParam({ "var1": "value1", "var2": "value2", "var3": 100 })
+           }
+           // Send data when the chat conversation is initiated
+           webchat.onConversationStart = function() {
+             setContext()
+           }
+           // Send data when the chat widget is open
+           webchat.onOpenWebchat = function() {
+             setContext()
+           }*/
+        };
+      })(
+        window,
+        document,
+        "tdWebchat",
+        { touchpointId: "59933e8000004df79bdcdb0d0dbaefad", accountId: "", region: "td-us-1" },
+        { enableValidation: false, enableEmoji: true, enableUserInput: true, enableAttachments: true }
+      );
+    </script>
+<!-- End of Talkdesk Code -->
 </body>
 </html>
